@@ -1,0 +1,54 @@
+{% extends "admin/layout.html" %}
+{% from "_macros.html" import order_status_pill %}
+{% block title %}订单监管 · 易学二手管理后台{% endblock %}
+{% block admin_title %}订单监管{% endblock %}
+{% block admin_content %}
+<section class="panel">
+  <div class="tabs">
+    <a class="tab {{ 'on' if not status else '' }}" href="{{ url_for('admin.orders') }}">全部 <small>{{ counts.values()|sum }}</small></a>
+    {% for st in statuses %}
+    <a class="tab {{ 'on' if status == st else '' }}" href="{{ url_for('admin.orders', status=st) }}">{{ st }} <small>{{ counts.get(st, 0) }}</small></a>
+    {% endfor %}
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr><th>订单号</th><th>商品</th><th>买家</th><th>卖家</th><th>成交价</th><th>状态</th><th>取消原因</th><th>下单时间</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td class="mono">{{ o.order_no }}</td>
+        <td>{{ o.product.title }}</td>
+        <td>{{ o.buyer.nickname }}</td>
+        <td>{{ o.seller.nickname }}</td>
+        <td><strong>¥{{ o.price|money }}</strong></td>
+        <td>{{ order_status_pill(o.status) }}</td>
+        <td>{{ o.cancel_reason or '—' }}</td>
+        <td>{{ o.created_at|dt }}</td>
+        <td class="table-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('trade.detail', oid=o.id) }}">详情</a>
+          {% if o.status in ('待发货', '已交付') %}
+          <form method="post" action="{{ url_for('admin.force_cancel', oid=o.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="btn btn-ghost btn-sm" type="submit">强制取消</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if pagination.pages > 1 %}
+  <nav class="pagination" aria-label="分页">
+    {% if pagination.has_prev %}<a class="page-btn" href="{{ url_for('admin.orders', status=status or None, page=pagination.prev_num) }}">← 上一页</a>{% endif %}
+    {% for num in pagination.iter_pages() %}
+      {% if num %}
+        {% if num == pagination.page %}<span class="page-btn current">{{ num }}</span>{% else %}<a class="page-btn" href="{{ url_for('admin.orders', status=status or None, page=num) }}">{{ num }}</a>{% endif %}
+      {% else %}<span class="page-ellipsis">…</span>{% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}<a class="page-btn" href="{{ url_for('admin.orders', status=status or None, page=pagination.next_num) }}">下一页 →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import order_status_pill %}
+{% block title %}卖出订单 · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap page-head">
+  <div>
+    <h1>卖出订单</h1>
+    <p class="page-sub">买家在你的商品下的订单：确认面交后等待买家确认完成，双方信用各 +2</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('sell.dashboard') }}">← 返回工作台</a>
+</section>
+
+<section class="wrap">
+  <nav class="tabs" aria-label="订单状态">
+    <a class="tab {{ 'on' if not status else '' }}" href="{{ url_for('sell.orders') }}">全部 <small>{{ counts.values()|sum }}</small></a>
+    {% for st in statuses %}
+    <a class="tab {{ 'on' if status == st else '' }}" href="{{ url_for('sell.orders', status=st) }}">{{ st }} <small>{{ counts.get(st, 0) }}</small></a>
+    {% endfor %}
+  </nav>
+
+  {% if orders %}
+  <div class="order-list">
+    {% for o in orders %}
+    <article class="order-card">
+      <header class="order-card-head">
+        <div class="oc-left">
+          <span class="oc-no">订单号 {{ o.order_no }}</span>
+          <span class="oc-time">{{ o.created_at|dt }}</span>
+        </div>
+        {{ order_status_pill(o.status) }}
+      </header>
+      <div class="order-card-body">
+        <div class="order-thumbs">
+          <a class="oc-thumb" href="{{ url_for('shop.product_detail', pid=o.product_id) }}">
+            <img src="{{ url_for('static', filename='img/' ~ o.product.image) }}" alt="{{ o.product.title }}">
+          </a>
+          <div class="oc-item-text">
+            <strong>{{ o.product.title }}</strong>
+            <span>买家 {{ o.buyer.nickname }} · {{ o.contact }}{% if o.remark %} · 备注：{{ o.remark }}{% endif %}</span>
+          </div>
+        </div>
+        <div class="order-card-total">
+          <span>成交价</span>
+          <strong>¥{{ o.price|money }}</strong>
+        </div>
+        <div class="order-card-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('trade.detail', oid=o.id) }}">详情</a>
+          {% if o.status == '待发货' %}
+          <form method="post" action="{{ url_for('sell.ship', oid=o.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-primary btn-sm" type="submit">确认面交</button>
+          </form>
+          <form method="post" action="{{ url_for('sell.reject', oid=o.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="linklike danger" type="submit">取消</button>
+          </form>
+          {% elif o.status == '已交付' %}
+          <span class="section-sub">等待买家确认</span>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if pagination.pages > 1 %}
+  <nav class="pagination" aria-label="分页">
+    {% if pagination.has_prev %}<a class="page-btn" href="{{ url_for('sell.orders', status=status or None, page=pagination.prev_num) }}">← 上一页</a>{% endif %}
+    {% for num in pagination.iter_pages() %}
+      {% if num %}
+        {% if num == pagination.page %}<span class="page-btn current">{{ num }}</span>{% else %}<a class="page-btn" href="{{ url_for('sell.orders', status=status or None, page=num) }}">{{ num }}</a>{% endif %}
+      {% else %}<span class="page-ellipsis">…</span>{% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}<a class="page-btn" href="{{ url_for('sell.orders', status=status or None, page=pagination.next_num) }}">下一页 →</a>{% endif %}
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-card">
+    <div class="empty-emoji">🧾</div>
+    <h3>{% if status %}暂无「{{ status }}」订单{% else %}还没有卖出订单{% endif %}</h3>
+    <p>发布更多闲置商品，或到求购墙留言应求。</p>
+    <a class="btn btn-primary" href="{{ url_for('sell.product_new') }}">＋ 发布商品</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

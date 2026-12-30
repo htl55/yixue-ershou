@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_status_pill, order_status_pill %}
+{% block title %}卖家工作台 · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap page-head">
+  <div>
+    <h1>卖家工作台</h1>
+    <p class="page-sub">{{ current_user.nickname }} · 信用 {{ current_user.credit_score }}（{{ credit_name }}）· 完成 {{ current_user.deals }} 笔交易 · 在售 {{ counts.get('在售', 0) }} 件 / 待审核 {{ counts.get('待审核', 0) }} 件</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('sell.product_new') }}">＋ 发布商品</a>
+</section>
+
+<section class="wrap">
+  <div class="admin-nav-wrap">
+    <nav class="tabs">
+      <a class="tab on" href="{{ url_for('sell.dashboard') }}">我的商品</a>
+      <a class="tab" href="{{ url_for('sell.orders') }}">卖出订单</a>
+      <a class="tab" href="{{ url_for('wants.wall') }}">求购墙应求</a>
+    </nav>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head"><h2>我发布的商品</h2><span class="section-sub">新商品提交后需管理员审核通过才会上架</span></div>
+    {% if products %}
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>商品</th><th>分类</th><th>售价</th><th>成色</th><th>浏览</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>{{ p.id }}</td>
+          <td>
+            <div class="table-product">
+              <img src="{{ url_for('static', filename='img/' ~ p.image) }}" alt="{{ p.title }}">
+              <div><strong>{{ p.title }}</strong><span>{{ p.subtitle }}</span></div>
+            </div>
+          </td>
+          <td>{{ p.category.name }}</td>
+          <td>¥{{ p.price|money }}</td>
+          <td>{{ p.quality }}</td>
+          <td>{{ p.views }}</td>
+          <td>{{ product_status_pill(p.status) }}{% if p.status == '已驳回' %}<div class="reject-reason">{{ p.reject_reason }}</div>{% endif %}</td>
+          <td class="table-actions">
+            {% if p.status in ('待审核', '在售', '已下架') %}
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('sell.product_edit', pid=p.id) }}">编辑</a>
+            {% endif %}
+            {% if p.status in ('在售', '已下架') %}
+            <form method="post" action="{{ url_for('sell.product_toggle', pid=p.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-sm" type="submit">{{ '下架' if p.status == '在售' else '重新上架' }}</button>
+            </form>
+            {% endif %}
+            {% if p.status in ('在售', '已下架') %}
+            <a class="table-link" href="{{ url_for('shop.product_detail', pid=p.id) }}">查看</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-tip">还没有发布商品，点击右上角“＋ 发布商品”开始出售闲置。</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>最近的卖出订单</h2><a class="link-more" href="{{ url_for('sell.orders') }}">全部订单 →</a></div>
+    {% if orders %}
+    <table class="data-table">
+      <thead><tr><th>订单号</th><th>商品</th><th>买家</th><th>成交价</th><th>状态</th><th>下单时间</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td class="mono">{{ o.order_no }}</td>
+          <td>{{ o.product.title }}</td>
+          <td>{{ o.buyer.nickname }}</td>
+          <td><strong>¥{{ o.price|money }}</strong></td>
+          <td>{{ order_status_pill(o.status) }}</td>
+          <td>{{ o.created_at|dt }}</td>
+          <td>
+            {% if o.status == '待发货' %}
+            <form method="post" action="{{ url_for('sell.ship', oid=o.id) }}" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-primary btn-sm" type="submit">确认面交</button>
+            </form>
+            {% elif o.status == '已交付' %}
+            <span class="section-sub">等待买家确认</span>
+            {% else %}
+            <a class="table-link" href="{{ url_for('trade.detail', oid=o.id) }}">详情</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-tip">还没有卖出订单，去求购墙看看有没有同学正在找你手上的书。</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

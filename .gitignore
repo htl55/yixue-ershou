@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# 环境与密钥
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+
+# 运行产物（截图与文档随仓库提交；以下为本地临时产物）
+*.log
+*.tmp

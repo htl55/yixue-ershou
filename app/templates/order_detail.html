@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import order_status_pill %}
+{% block title %}订单详情 {{ order.order_no }} · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap page-head">
+  <div>
+    <h1>订单详情</h1>
+    <p class="page-sub">订单号 {{ order.order_no }} · 下单时间 {{ order.created_at|dt('%Y-%m-%d %H:%M:%S') }}</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('trade.list_orders') if not current_user.is_seller else url_for('sell.orders') }}">← 返回订单列表</a>
+</section>
+
+<section class="wrap">
+  <div class="order-banner banner-{{ order_class.get(order.status, 'pending') }}">
+    <div class="ob-left">
+      <div class="ob-status">{{ order.status }}</div>
+      <p class="ob-desc">
+        {% if order.status == '待发货' %}买家已下单，等待卖家确认接单并约定面交时间地点。
+        {% elif order.status == '已交付' %}卖家已当面交付商品，请在核对无误后点击“确认完成”。
+        {% elif order.status == '已完成' %}交易完成！双方信用分各 +2，商品已标记为已售出。
+        {% else %}订单已取消（{{ order.cancel_reason or '无' }}），商品保持在线可继续交易。{% endif %}
+      </p>
+    </div>
+    {{ order_status_pill(order.status) }}
+  </div>
+
+  {% if order.status != '已取消' %}
+  <ol class="steps steps-3">
+    <li class="step {{ 'done' if order.status_step >= 1 }}"><span>1</span><em>买家下单</em><small>{{ order.created_at|dt('%m-%d %H:%M') }}</small></li>
+    <li class="step {{ 'done' if order.status_step >= 2 }}"><span>2</span><em>卖家面交交付</em><small>{{ order.shipped_at|dt('%m-%d %H:%M') if order.shipped_at else '待卖家确认' }}</small></li>
+    <li class="step {{ 'done' if order.status_step >= 3 }}"><span>3</span><em>买家确认完成</em><small>{{ order.completed_at|dt('%m-%d %H:%M') if order.completed_at else '待确认' }}</small></li>
+  </ol>
+  {% endif %}
+
+  <div class="order-detail-grid">
+    <div class="order-detail-main">
+      <section class="panel">
+        <h2>商品信息</h2>
+        <div class="order-items">
+          <div class="order-item">
+            <img src="{{ url_for('static', filename='img/' ~ order.product.image) }}" alt="{{ order.product.title }}">
+            <div class="oi-info">
+              <a href="{{ url_for('shop.product_detail', pid=order.product_id) }}"><strong>{{ order.product.title }}</strong></a>
+              <span>{{ order.product.quality }} · 成交价 ¥{{ order.price|money }}（原价 ¥{{ order.product.original_price|money }}）</span>
+            </div>
+            <span class="oi-subtotal">¥{{ order.price|money }}</span>
+          </div>
+        </div>
+        <dl class="info-lines">
+          <div><dt>买家</dt><dd>{{ order.buyer.nickname }} · {{ order.contact }}</dd></div>
+          <div><dt>卖家</dt><dd>{{ order.seller.nickname }}（完成 {{ order.seller.deals }} 笔）</dd></div>
+          <div><dt>交易方式</dt><dd>校园面交（双方线下约定时间地点）</dd></div>
+          <div><dt>订单备注</dt><dd>{{ order.remark or '无' }}</dd></div>
+          {% if order.cancel_reason %}<div><dt>取消原因</dt><dd>{{ order.cancel_reason }}</dd></div>{% endif %}
+        </dl>
+      </section>
+    </div>
+
+    <aside class="order-detail-side">
+      <section class="panel">
+        <h2>交易操作</h2>
+        <div class="order-actions" id="confirm">
+          {% if current_user.is_admin %}
+            {% if order.status in ('待发货', '已交付') %}
+            <form method="post" action="{{ url_for('admin.force_cancel', oid=order.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-block" type="submit">强制取消（处理纠纷）</button>
+            </form>
+            {% else %}
+            <p class="review-tip">该订单已结束，无需处理。</p>
+            {% endif %}
+          {% elif current_user.id == order.buyer_id %}
+            {% if order.status == '待发货' %}
+            <form method="post" action="{{ url_for('trade.cancel', oid=order.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-block" type="submit">取消订单</button>
+            </form>
+            {% elif order.status == '已交付' %}
+            <form method="post" action="{{ url_for('trade.confirm', oid=order.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-primary btn-lg btn-block" type="submit">确认完成（双方信用 +2）</button>
+            </form>
+            {% else %}
+            <a class="btn btn-primary btn-block" href="{{ url_for('shop.product_list') }}">再逛逛</a>
+            {% endif %}
+          {% elif current_user.id == order.seller_id %}
+            {% if order.status == '待发货' %}
+            <form method="post" action="{{ url_for('sell.ship', oid=order.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-primary btn-lg btn-block" type="submit">确认已面交交付</button>
+            </form>
+            <form method="post" action="{{ url_for('sell.reject', oid=order.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-block" type="submit">无法交易，取消订单</button>
+            </form>
+            {% else %}
+            <p class="review-tip">等待买家确认完成，完成后双方信用分各 +2。</p>
+            {% endif %}
+          {% endif %}
+        </div>
+        <p class="summary-note">信用规则：买家确认完成后，买卖双方信用分各 +2 并写入信用记录；取消不影响信用分。</p>
+      </section>
+
+      <section class="panel">
+        <h2>状态记录</h2>
+        <ul class="timeline">
+          <li><span>下单</span><em>{{ order.created_at|dt('%m-%d %H:%M:%S') }}</em></li>
+          {% if order.shipped_at %}<li><span>面交交付</span><em>{{ order.shipped_at|dt('%m-%d %H:%M:%S') }}</em></li>{% endif %}
+          {% if order.completed_at %}<li><span>确认完成</span><em>{{ order.completed_at|dt('%m-%d %H:%M:%S') }}</em></li>{% endif %}
+          {% if order.cancelled_at %}<li><span>取消</span><em>{{ order.cancelled_at|dt('%m-%d %H:%M:%S') }}</em></li>{% endif %}
+        </ul>
+      </section>
+    </aside>
+  </div>
+</section>
+{% endblock %}

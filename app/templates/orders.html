@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_macros.html" import order_status_pill %}
+{% block title %}我的订单 · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap page-head">
+  <div>
+    <h1>{{ '我卖出的' if role == 'seller' else ('订单监管' if role == 'admin' else '我的订单') }}</h1>
+    <p class="page-sub">{% if role == 'buyer' %}你作为买家下单的全部记录{% elif role == 'seller' %}买家在你的商品下的订单{% else %}平台全部订单（管理员可强制取消纠纷订单）{% endif %}</p>
+  </div>
+</section>
+
+<section class="wrap">
+  <nav class="tabs" aria-label="订单状态">
+    <a class="tab {{ 'on' if not status else '' }}" href="{{ url_for('trade.list_orders') if role != 'admin' else url_for('admin.orders') }}">全部 <small>{{ counts.values()|sum }}</small></a>
+    {% for st in statuses %}
+    <a class="tab {{ 'on' if status == st else '' }}" href="{{ (url_for('trade.list_orders', status=st) if role != 'admin' else url_for('admin.orders', status=st)) }}">{{ st }} <small>{{ counts.get(st, 0) }}</small></a>
+    {% endfor %}
+  </nav>
+
+  {% if orders %}
+  <div class="order-list">
+    {% for o in orders %}
+    <article class="order-card">
+      <header class="order-card-head">
+        <div class="oc-left">
+          <span class="oc-no">订单号 {{ o.order_no }}</span>
+          <span class="oc-time">{{ o.created_at|dt }}</span>
+        </div>
+        {{ order_status_pill(o.status) }}
+      </header>
+      <div class="order-card-body">
+        <div class="order-thumbs">
+          <a class="oc-thumb" href="{{ url_for('shop.product_detail', pid=o.product_id) }}">
+            <img src="{{ url_for('static', filename='img/' ~ o.product.image) }}" alt="{{ o.product.title }}">
+          </a>
+          <div class="oc-item-text">
+            <strong>{{ o.product.title }}</strong>
+            <span>{% if role == 'seller' %}买家 {{ o.buyer.nickname }}{% else %}卖家 {{ o.seller.nickname }}{% endif %} · 联系方式 {{ o.contact }}</span>
+          </div>
+        </div>
+        <div class="order-card-total">
+          <span>成交价</span>
+          <strong>¥{{ o.price|money }}</strong>
+        </div>
+        <div class="order-card-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('trade.detail', oid=o.id) }}">查看详情</a>
+          {% if role == 'seller' and o.status == '待发货' %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('sell.orders') }}">去处理</a>
+          {% elif role == 'buyer' and o.status == '已交付' %}
+          <a class="btn btn-primary btn-sm" href="{{ url_for('trade.detail', oid=o.id) }}#confirm">确认完成</a>
+          {% elif role == 'buyer' and o.status == '待发货' %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('trade.detail', oid=o.id) }}">取消订单</a>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if pagination.pages > 1 %}
+  <nav class="pagination" aria-label="分页">
+    {% if pagination.has_prev %}
+    <a class="page-btn" href="{{ url_for('trade.list_orders', status=status or None, page=pagination.prev_num) if role != 'admin' else url_for('admin.orders', status=status or None, page=pagination.prev_num) }}">← 上一页</a>
+    {% else %}<span class="page-btn disabled">← 上一页</span>{% endif %}
+    {% for num in pagination.iter_pages() %}
+      {% if num %}
+        {% if num == pagination.page %}<span class="page-btn current">{{ num }}</span>
+        {% else %}<a class="page-btn" href="{{ url_for('trade.list_orders', status=status or None, page=num) if role != 'admin' else url_for('admin.orders', status=status or None, page=num) }}">{{ num }}</a>{% endif %}
+      {% else %}<span class="page-ellipsis">…</span>{% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}
+    <a class="page-btn" href="{{ url_for('trade.list_orders', status=status or None, page=pagination.next_num) if role != 'admin' else url_for('admin.orders', status=status or None, page=pagination.next_num) }}">下一页 →</a>
+    {% else %}<span class="page-btn disabled">下一页 →</span>{% endif %}
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-card">
+    <div class="empty-emoji">🧾</div>
+    <h3>{% if status %}暂无「{{ status }}」订单{% else %}还没有订单记录{% endif %}</h3>
+    <p>去挑一本心仪的二手书，体验从下单到面交的完整流程。</p>
+    <a class="btn btn-primary" href="{{ url_for('shop.product_list') }}">去逛逛</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

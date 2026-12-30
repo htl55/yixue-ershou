@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="wrap admin-head">
+  <div class="admin-title">
+    <span class="admin-badge">管理后台</span>
+    <h1>{% block admin_title %}{% endblock %}</h1>
+  </div>
+  <nav class="admin-nav" aria-label="后台导航">
+    <a class="{{ 'on' if request.endpoint == 'admin.dashboard' else '' }}" href="{{ url_for('admin.dashboard') }}">数据看板</a>
+    <a class="{{ 'on' if request.endpoint in ('admin.audit', 'admin.approve', 'admin.reject') else '' }}" href="{{ url_for('admin.audit') }}">商品审核</a>
+    <a class="{{ 'on' if request.endpoint in ('admin.orders', 'admin.force_cancel') else '' }}" href="{{ url_for('admin.orders') }}">订单监管</a>
+    <a class="{{ 'on' if request.endpoint == 'admin.users' else '' }}" href="{{ url_for('admin.users') }}">用户与信用</a>
+  </nav>
+</section>
+<section class="wrap admin-body">
+  {% block admin_content %}{% endblock %}
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}登录 · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap auth-page">
+  <div class="auth-card">
+    <div class="auth-art auth-art-learn">
+      <span class="eyebrow-light">易学二手 · 校园教材图书交易</span>
+      <h1>欢迎回来</h1>
+      <p>买家可浏览下单、发布求购；卖家可发布闲置、确认面交；管理员负责商品审核与订单监管。</p>
+      <ul class="auth-points">
+        <li>📚 教材图书按分类检索</li>
+        <li>🤝 校园面交 · 信用评分透明</li>
+        <li>🛡️ 商品经管理员审核上架</li>
+      </ul>
+      <div class="auth-demo">
+        <strong>演示账号</strong>
+        <span>买家：xiaolan / demo1234</span>
+        <span>卖家：daben / demo1234</span>
+        <span>管理员：admin / admin1234</span>
+      </div>
+    </div>
+    <div class="auth-form-side">
+      <h2>账号登录</h2>
+      <p class="auth-sub">还没有账号？<a href="{{ url_for('auth.register') }}">立即注册</a></p>
+      <form method="post" action="{{ url_for('auth.login') }}" class="auth-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <label class="field">
+          <span>用户名</span>
+          <input type="text" name="username" placeholder="请输入用户名" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input type="password" name="password" placeholder="请输入密码" autocomplete="current-password" required>
+        </label>
+        <label class="check-line"><input type="checkbox" name="remember" value="1"> 记住登录状态</label>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">登 录</button>
+      </form>
+      <p class="auth-foot">登录即表示同意本课程演示环境的数据仅用于功能演示，不收集真实个人信息。</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

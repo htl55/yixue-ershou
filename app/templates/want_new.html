@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}发布求购 · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap page-head">
+  <div>
+    <h1>发布求购</h1>
+    <p class="page-sub">写清书名 / 版本 / 是否需要笔记，方便卖家对号入座</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('wants.wall') }}">← 返回求购墙</a>
+</section>
+
+<form class="wrap panel want-form" method="post" action="{{ url_for('wants.new') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-grid">
+    <label class="field field-wide">
+      <span>求购标题</span>
+      <input type="text" name="title" value="{{ values.title }}" maxlength="60" placeholder="例如：求购 数据结构（C语言版） 严蔚敏" required>
+    </label>
+    <label class="field">
+      <span>分类</span>
+      <select name="category_id" required>
+        {% for c in categories %}
+        <option value="{{ c.id }}" {{ 'selected' if values.category_id == c.id }}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>心理预算（元）</span>
+      <input type="number" name="budget" value="{{ values.budget }}" min="0.5" max="9999" step="0.5" required>
+    </label>
+    <label class="field field-wide">
+      <span>详细描述（选填）</span>
+      <textarea name="description" rows="4" maxlength="300" placeholder="版本、作者、是否接受笔记/划线、希望的交易地点等">{{ values.description }}</textarea>
+    </label>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary btn-lg" type="submit">发布到求购墙</button>
+    <a class="btn btn-ghost btn-lg" href="{{ url_for('wants.wall') }}">取消</a>
+  </div>
+</form>
+{% endblock %}

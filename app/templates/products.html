@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card %}
+{% block title %}{% if keyword %}“{{ keyword }}”的搜索结果{% else %}全部商品{% endif %} · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap page-head">
+  <div>
+    <h1>{% if keyword %}搜索“{{ keyword }}”{% else %}在售好物{% endif %}</h1>
+    <p class="page-sub">共找到 <strong>{{ pagination.total }}</strong> 件在售商品（已审核通过）</p>
+  </div>
+</section>
+
+<section class="wrap filter-bar">
+  <div class="filter-row">
+    <span class="filter-label">分类</span>
+    <div class="chip-group">
+      <a class="chip {{ 'on' if not category_id else '' }}" href="{{ url_for('shop.product_list', q=keyword or None, sort=sort) }}">全部</a>
+      {% for c in categories %}
+      <a class="chip {{ 'on' if category_id == c.id else '' }}" href="{{ url_for('shop.product_list', q=keyword or None, category=c.id, sort=sort) }}">{{ c.name }}<small>{{ counts.get(c.id, 0) }}</small></a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="filter-row">
+    <span class="filter-label">排序</span>
+    <div class="chip-group">
+      {% for key, (label, _order) in sort_options.items() %}
+      <a class="chip chip-sort {{ 'on' if sort == key else '' }}" href="{{ url_for('shop.product_list', q=keyword or None, category=category_id or None, sort=key) }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  {% if products %}
+  <div class="grid grid-4">
+    {% for p in products %}
+      {{ product_card(p) }}
+    {% endfor %}
+  </div>
+  {% if pagination.pages > 1 %}
+  <nav class="pagination" aria-label="分页">
+    {% if pagination.has_prev %}
+    <a class="page-btn" href="{{ url_for('shop.product_list', q=keyword or None, category=category_id or None, sort=sort, page=pagination.prev_num) }}">← 上一页</a>
+    {% else %}<span class="page-btn disabled">← 上一页</span>{% endif %}
+    {% for num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+      {% if num %}
+        {% if num == pagination.page %}
+        <span class="page-btn current">{{ num }}</span>
+        {% else %}
+        <a class="page-btn" href="{{ url_for('shop.product_list', q=keyword or None, category=category_id or None, sort=sort, page=num) }}">{{ num }}</a>
+        {% endif %}
+      {% else %}
+      <span class="page-ellipsis">…</span>
+      {% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}
+    <a class="page-btn" href="{{ url_for('shop.product_list', q=keyword or None, category=category_id or None, sort=sort, page=pagination.next_num) }}">下一页 →</a>
+    {% else %}<span class="page-btn disabled">下一页 →</span>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <div class="empty-card">
+    <div class="empty-emoji">🔍</div>
+    <h3>没有找到符合条件的商品</h3>
+    <p>换个关键词，或到求购墙发布需求，让卖家来找你。</p>
+    <a class="btn btn-primary" href="{{ url_for('wants.wall') }}">去发布求购</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

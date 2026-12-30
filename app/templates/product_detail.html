@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_status_pill, credit_badge %}
+{% block title %}{{ product.title }} · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap breadcrumb">
+  <a href="{{ url_for('shop.index') }}">首页</a><span>/</span>
+  <a href="{{ url_for('shop.product_list', category=product.category_id) }}">{{ product.category.name }}</a><span>/</span>
+  <span class="current">{{ product.title }}</span>
+</section>
+
+<section class="wrap detail-grid">
+  <div class="detail-media">
+    <div class="detail-img">
+      <img src="{{ url_for('static', filename='img/' ~ product.image) }}" alt="{{ product.title }}">
+      <span class="p-quality">{{ product.quality }}</span>
+    </div>
+    <ul class="detail-promise">
+      <li><strong>校园面交</strong><span>同学之间约定时间地点当面交易</span></li>
+      <li><strong>实名信用</strong><span>卖家信用分与成交记录公开可见</span></li>
+      <li><strong>审核上架</strong><span>所有商品经管理员审核后展示</span></li>
+    </ul>
+  </div>
+
+  <div class="detail-info">
+    <div class="detail-status-row">
+      <span class="detail-cat">{{ product.category.name }}</span>
+      {% if product.status != '在售' %}{{ product_status_pill(product.status) }}{% endif %}
+    </div>
+    <h1>{{ product.title }}</h1>
+    <p class="detail-sub">{{ product.subtitle }}</p>
+
+    <div class="detail-price-box">
+      <div class="price-now"><small>¥</small>{{ product.price|money }}</div>
+      {% if product.price < product.original_price %}<div class="price-origin">原价 ¥{{ product.original_price|money }}</div>{% endif %}
+      <div class="price-off">二手价约为原价 {{ product.discount_percent }}%</div>
+    </div>
+
+    <dl class="detail-facts">
+      <div><dt>成色</dt><dd>{{ product.quality }}</dd></div>
+      <div><dt>浏览</dt><dd>{{ product.views }} 次</dd></div>
+      <div><dt>发布时间</dt><dd>{{ product.created_at|dt('%Y-%m-%d %H:%M') }}</dd></div>
+      {% if product.status == '已驳回' and product.reject_reason %}<div><dt>驳回原因</dt><dd class="stock-out">{{ product.reject_reason }}</dd></div>{% endif %}
+    </dl>
+
+    <p class="detail-desc">{{ product.description }}</p>
+
+    <aside class="seller-card">
+      <div class="seller-avatar">{{ product.seller.nickname[:1] }}</div>
+      <div class="seller-info">
+        <strong>{{ product.seller.nickname }}</strong>
+        <span>完成 {{ product.seller.deals }} 笔交易</span>
+      </div>
+      {{ credit_badge(product.seller.credit_score, seller_level[0], seller_level[1]) }}
+    </aside>
+
+    {% if product.status == '在售' %}
+      {% if not current_user.is_authenticated %}
+      <div class="buy-box">
+        <a class="btn btn-primary btn-lg btn-block" href="{{ url_for('auth.login', next=request.path) }}">登录后购买</a>
+        <p class="summary-note">买家身份登录后即可下单，与卖家约定校园面交。</p>
+      </div>
+      {% elif is_owner %}
+      <div class="buy-box buy-box-own">这是你发布的商品，可到<a href="{{ url_for('sell.dashboard') }}">卖家工作台</a>管理。</div>
+      {% elif current_user.is_seller %}
+      <div class="buy-box buy-box-own">卖家身份仅可发布与出售商品，如需购买请使用买家账号。</div>
+      {% elif current_user.is_admin %}
+      <div class="buy-box buy-box-own">管理员账号不参与交易。</div>
+      {% else %}
+      <form class="buy-box" method="post" action="{{ url_for('trade.place', pid=product.id) }}" id="buy">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">
+          <span>联系方式（手机号 / 微信号）</span>
+          <input type="text" name="contact" value="13800000002" maxlength="50" required>
+        </label>
+        <label class="field">
+          <span>留言备注（选填）</span>
+          <input type="text" name="remark" placeholder="例如：想要带笔记的版本" maxlength="120">
+        </label>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">立即购买（校园面交）</button>
+        <p class="summary-note">点击后生成订单并通知卖家确认；每件二手商品同一时间只允许一笔进行中的交易。</p>
+      </form>
+      {% endif %}
+    {% else %}
+    <div class="soldout-box">该商品当前状态为「{{ product.status }}」，暂不可购买。<a href="{{ url_for('shop.product_list') }}">逛逛其他好物 →</a></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="wrap messages-section" id="messages">
+  <div class="section-head">
+    <div>
+      <h2>站内留言</h2>
+      <p class="section-sub">向卖家咨询成色、笔记与取书地点，沟通记录公开留痕</p>
+    </div>
+  </div>
+  <div class="messages-layout">
+    <div class="message-form-card">
+      {% if can_message %}
+      <h3>咨询卖家</h3>
+      <form method="post" action="{{ url_for('shop.add_message', pid=product.id) }}" class="message-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea name="content" rows="3" maxlength="200" placeholder="例如：书里有笔记吗？周末可以在图书馆门口交易吗？（2~200 字）" required></textarea>
+        <button class="btn btn-primary" type="submit">发布留言</button>
+      </form>
+      {% elif is_owner %}
+      <p class="review-tip">买家会在商品下留言咨询，请留意订单与留言通知。</p>
+      {% elif current_user.is_authenticated %}
+      <p class="review-tip">管理员账号不参与留言互动。</p>
+      {% else %}
+      <p class="review-tip">🔒 <a href="{{ url_for('auth.login', next=request.path) }}">登录</a>后即可向卖家留言咨询。</p>
+      {% endif %}
+    </div>
+    <div class="message-list">
+      {% for m in messages %}
+      <article class="message-item">
+        <div class="message-head">
+          <span class="message-avatar">{{ m.sender.nickname[:1] }}</span>
+          <strong>{{ m.sender.nickname }}</strong>
+          <span class="message-time">{{ m.created_at|dt('%m-%d %H:%M') }}</span>
+        </div>
+        <p>{{ m.content }}</p>
+      </article>
+      {% else %}
+      <div class="empty-tip">还没有留言，来问问成色和笔记情况吧～</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

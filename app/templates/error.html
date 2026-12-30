@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ status }} {{ title }} · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap error-page">
+  <div class="error-card">
+    <div class="error-code">{{ status }}</div>
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    {% if code %}<div class="error-tag">错误码：{{ code }}</div>{% endif %}
+    <div class="error-actions">
+      <a class="btn btn-primary" href="{{ url_for('shop.index') }}">返回首页</a>
+      <a class="btn btn-ghost" href="{{ url_for('shop.product_list') }}">去逛逛好物</a>
+    </div>
+    <p class="error-hint">如需帮助，请返回上一页重试，或联系平台管理员。</p>
+  </div>
+</section>
+{% endblock %}

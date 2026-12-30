@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_macros.html" import product_card %}
+{% block title %}易学二手 · 校园教材图书二手交易平台{% endblock %}
+{% block content %}
+<section class="wrap hero hero-learn">
+  <div class="hero-copy">
+    <span class="eyebrow">校园二手 · 教材图书 · 循环利用</span>
+    <h1>让闲置的书，<br>找到下一位主人</h1>
+    <p class="hero-desc">教材教辅、考研资料、文学小说……学长学姐的闲置好物在这里流转。买卖双方信用透明，支持求购墙发布需求，约定校园面交，绿色低碳又省钱。</p>
+    <div class="hero-actions">
+      <a class="btn btn-accent btn-lg" href="{{ url_for('shop.product_list') }}">逛逛在售好物</a>
+      <a class="btn btn-outline-light btn-lg" href="{{ url_for('wants.wall') }}">看看求购墙</a>
+    </div>
+    <ul class="hero-perks">
+      <li><strong>信用评分</strong> 完成一单 +2</li>
+      <li><strong>求购墙</strong> 买家发布需求</li>
+      <li><strong>站内留言</strong> 买卖沟通留痕</li>
+    </ul>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="hero-disc"><span>📚</span></div>
+    <div class="float-tag tag-1">📖 考研资料流转中</div>
+    <div class="float-tag tag-2">✍️ 教材笔记版</div>
+    <div class="float-tag tag-3">🤝 信用分 102 · 信用良好</div>
+  </div>
+</section>
+
+<section class="wrap cat-strip">
+  <span class="cat-strip-label">按分类逛</span>
+  {% for c in categories %}
+  <a class="cat-pill" href="{{ url_for('shop.product_list', category=c.id) }}">{{ c.name }}</a>
+  {% endfor %}
+</section>
+
+<section class="wrap home-split">
+  <div class="home-reco">
+    <div class="section-head">
+      <div>
+        <h2>新上好物</h2>
+        <p class="section-sub">最新通过审核的在售闲置，先到先得</p>
+      </div>
+      <a class="link-more" href="{{ url_for('shop.product_list') }}">全部商品 →</a>
+    </div>
+    <div class="grid grid-2">
+      {% for p in goods %}
+        {{ product_card(p) }}
+      {% endfor %}
+    </div>
+  </div>
+
+  <aside class="rank-panel">
+    <div class="rank-head">
+      <h2>求购墙</h2>
+      <span class="rank-sub">买家发布 · 卖家留言应求</span>
+    </div>
+    {% if wants %}
+    <div class="want-mini-list">
+      {% for w in wants %}
+      <a class="want-mini" href="{{ url_for('wants.wall') }}#want-{{ w.id }}">
+        <span class="want-mini-title">{{ w.title }}</span>
+        <span class="want-mini-meta">预算 ¥{{ w.budget|money }} · {{ w.category.name }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-tip">暂无求购，快去发布第一条吧～</p>
+    {% endif %}
+    <a class="rank-more" href="{{ url_for('wants.wall') }}">进入求购墙 →</a>
+
+    <div class="stat-strip">
+      <div class="stat-item"><strong>{{ stats.onsale }}</strong><span>在售好物</span></div>
+      <div class="stat-item"><strong>{{ stats.wants }}</strong><span>征集中求购</span></div>
+      <div class="stat-item"><strong>{{ stats.deals }}</strong><span>已成交</span></div>
+      <div class="stat-item"><strong>{{ stats.users }}</strong><span>注册同学</span></div>
+    </div>
+  </aside>
+</section>
+
+<section class="wrap credit-section">
+  <div class="section-head">
+    <div>
+      <h2>信用评分 · 创新机制</h2>
+      <p class="section-sub">每完成一笔交易，买卖双方信用分各 +2 并全程留痕；信用等级随分数实时变化</p>
+    </div>
+  </div>
+  <div class="credit-levels">
+    <div class="credit-level level-excellent"><strong>110+</strong><span>信誉极佳</span></div>
+    <div class="credit-level level-good"><strong>100+</strong><span>信用良好</span></div>
+    <div class="credit-level level-normal"><strong>80+</strong><span>信用一般</span></div>
+    <div class="credit-level level-low"><strong>&lt;80</strong><span>需改进</span></div>
+  </div>
+</section>
+{% endblock %}

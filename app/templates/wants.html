@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import want_status_pill %}
+{% block title %}求购墙 · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap page-head">
+  <div>
+    <h1>求购墙</h1>
+    <p class="page-sub">买家发布需求，卖家留言应求——找不到想要的教材？让卖家来找你</p>
+  </div>
+  {% if current_user.is_authenticated and current_user.is_buyer %}
+  <a class="btn btn-primary" href="{{ url_for('wants.new') }}">＋ 发布求购</a>
+  {% elif current_user.is_authenticated and current_user.is_seller %}
+  <span class="hint-inline">卖家可在下方求购下留言应求</span>
+  {% else %}
+  <a class="btn btn-ghost" href="{{ url_for('auth.login', next='/wants/new') }}">登录后发布求购</a>
+  {% endif %}
+</section>
+
+<section class="wrap">
+  <nav class="tabs" aria-label="求购状态">
+    <a class="tab {{ 'on' if not status else '' }}" href="{{ url_for('wants.wall') }}">全部 <small>{{ counts.values()|sum }}</small></a>
+    {% for st in ['征集中', '已成交', '已关闭'] %}
+    <a class="tab {{ 'on' if status == st else '' }}" href="{{ url_for('wants.wall', status=st) }}">{{ st }} <small>{{ counts.get(st, 0) }}</small></a>
+    {% endfor %}
+  </nav>
+
+  <div class="filter-row" aria-label="求购分类筛选" style="margin-bottom:14px;">
+    <a class="chip {{ 'active' if not category_id else '' }}" href="{{ url_for('wants.wall', status=status or none) }}">全部分类</a>
+    {% for c in categories %}
+    <a class="chip {{ 'active' if category_id == c.id else '' }}" href="{{ url_for('wants.wall', category=c.id, status=status or none) }}">{{ c.name }}</a>
+    {% endfor %}
+  </div>
+
+  {% if wants %}
+  <div class="want-list">
+    {% for w in wants %}
+    {% set replies = replies_map.get(w.id, []) %}
+    <article class="want-card" id="want-{{ w.id }}">
+      <header class="want-head">
+        <div class="want-title-row">
+          <span class="want-tag">求购</span>
+          <h3>{{ w.title }}</h3>
+        </div>
+        {{ want_status_pill(w.status) }}
+      </header>
+      <p class="want-desc">{{ w.description or '（未填写详细描述）' }}</p>
+      <div class="want-meta">
+        <span class="want-budget">预算 ¥{{ w.budget|money }}</span>
+        <span>{{ w.category.name }}</span>
+        <span>{{ w.user.nickname }} · {{ w.created_at|dt('%m-%d %H:%M') }}</span>
+        <span class="want-replies">{{ reply_counts.get(w.id, 0) }} 条应求留言</span>
+      </div>
+      <div class="want-actions">
+        {% if current_user.is_authenticated and current_user.id == w.user_id and w.status == '征集中' %}
+        <form method="post" action="{{ url_for('wants.close', wid=w.id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="linklike danger" type="submit">关闭求购</button>
+        </form>
+        {% endif %}
+      </div>
+      {% if replies %}
+      <div class="want-reply-list">
+        {% for m in replies[:3] %}
+        <div class="want-reply">
+          <strong>{{ m.sender.nickname }}</strong>
+          <span>{{ m.content }}</span>
+          <em>{{ m.created_at|dt('%m-%d %H:%M') }}</em>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if current_user.is_authenticated and current_user.id != w.user_id and w.status != '已关闭' %}
+      <form class="want-reply-form" method="post" action="{{ url_for('wants.add_message', wid=w.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="content" placeholder="留言应求：例如我正好有这本书，九成新带笔记…" maxlength="200" required>
+        <button class="btn btn-ghost btn-sm" type="submit">留言应求</button>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if pagination.pages > 1 %}
+  <nav class="pagination" aria-label="分页">
+    {% if pagination.has_prev %}
+    <a class="page-btn" href="{{ url_for('wants.wall', status=status or None, page=pagination.prev_num) }}">← 上一页</a>
+    {% else %}<span class="page-btn disabled">← 上一页</span>{% endif %}
+    {% for num in pagination.iter_pages() %}
+      {% if num %}
+        {% if num == pagination.page %}<span class="page-btn current">{{ num }}</span>
+        {% else %}<a class="page-btn" href="{{ url_for('wants.wall', status=status or None, page=num) }}">{{ num }}</a>{% endif %}
+      {% else %}<span class="page-ellipsis">…</span>{% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}
+    <a class="page-btn" href="{{ url_for('wants.wall', status=status or None, page=pagination.next_num) }}">下一页 →</a>
+    {% else %}<span class="page-btn disabled">下一页 →</span>{% endif %}
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-card">
+    <div class="empty-emoji">📢</div>
+    <h3>求购墙还没有内容</h3>
+    <p>发布一条求购，让持有闲置的同学主动联系你。</p>
+    {% if current_user.is_authenticated and current_user.is_buyer %}
+    <a class="btn btn-primary" href="{{ url_for('wants.new') }}">发布求购</a>
+    {% else %}
+    <a class="btn btn-primary" href="{{ url_for('shop.product_list') }}">先逛逛在售商品</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

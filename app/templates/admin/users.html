@@ -1,0 +1,29 @@
+{% extends "admin/layout.html" %}
+{% from "_macros.html" import credit_badge %}
+{% block title %}用户与信用 · 易学二手管理后台{% endblock %}
+{% block admin_title %}用户与信用{% endblock %}
+{% block admin_content %}
+<section class="panel">
+  <table class="data-table">
+    <thead><tr><th>ID</th><th>用户名</th><th>昵称</th><th>角色</th><th>信用评分</th><th>等级</th><th>完成交易</th><th>发布商品</th><th>求购</th><th>注册时间</th></tr></thead>
+    <tbody>
+      {% for u in rows %}
+      {% set lname, lcls = level_of(u.credit_score) %}
+      <tr>
+        <td>{{ u.id }}</td>
+        <td>{{ u.username }}</td>
+        <td>{{ u.nickname }}</td>
+        <td><span class="pill pill-role-{{ u.role }}">{{ u.role_name }}</span></td>
+        <td><strong>{{ u.credit_score }}</strong></td>
+        <td>{{ credit_badge(u.credit_score, lname, lcls) }}</td>
+        <td>{{ u.deals }}</td>
+        <td>{{ u.products.count() }}</td>
+        <td>{{ u.want_posts.count() }}</td>
+        <td>{{ u.created_at|dt }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="summary-note">信用规则：每完成一笔交易，买卖双方信用分各 +2（写入 credit_logs 留痕）；等级：110+ 信誉极佳、100+ 信用良好、80+ 信用一般、80 以下需改进。密码均以 PBKDF2-SHA256 加盐哈希存储。</p>
+</section>
+{% endblock %}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}易学二手 · 校园二手交易平台{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{{ url_for('shop.index') }}">
+      <span class="brand-mark">易</span>
+      <span class="brand-text"><strong>易学二手</strong><em>校园教材图书 · 循环利用</em></span>
+    </a>
+
+    <form class="header-search" action="{{ url_for('shop.product_list') }}" method="get" role="search">
+      <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="搜索教材、考研资料…" aria-label="搜索商品">
+      <button type="submit" aria-label="搜索">搜索</button>
+    </form>
+
+    <nav class="main-nav" aria-label="主导航">
+      <a href="{{ url_for('shop.index') }}" class="{{ 'active' if request.endpoint == 'shop.index' else '' }}">首页</a>
+      <a href="{{ url_for('shop.product_list') }}" class="{{ 'active' if request.endpoint in ('shop.product_list', 'shop.product_detail') else '' }}">全部商品</a>
+      <a href="{{ url_for('wants.wall') }}" class="{{ 'active' if request.blueprint == 'wants' else '' }}">求购墙</a>
+      <a href="{{ url_for('trade.list_orders') }}" class="{{ 'active' if request.blueprint == 'trade' else '' }}">我的订单</a>
+      {% if current_user.is_authenticated and current_user.is_seller %}
+      <a href="{{ url_for('sell.dashboard') }}" class="{{ 'active' if request.blueprint == 'sell' else '' }}">卖家工作台</a>
+      {% endif %}
+      {% if current_user.is_authenticated and current_user.is_admin %}
+      <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.blueprint == 'admin' else '' }}">管理后台</a>
+      {% endif %}
+    </nav>
+
+    <div class="header-actions">
+      {% if current_user.is_authenticated %}
+      <a class="user-chip" href="{{ url_for('me.profile') }}" title="个人中心">
+        <span class="avatar">{{ current_user.nickname[:1] }}</span>
+        <span class="user-name">{{ current_user.nickname }}<small class="role-tag role-{{ current_user.role }}">{{ current_user.role_name }}</small></span>
+      </a>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="linklike" type="submit">退出</button>
+      </form>
+      {% else %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login', next=request.path) }}">登录</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">注册</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="wrap flash-wrap">
+    {% for category, message in messages %}
+    <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main class="page-main">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="footer-brand">易学二手 · 校园二手交易平台</div>
+      <p>《Python 项目开发综合实训》工单 B4 课程作品：Flask + SQLAlchemy + MySQL，买卖双方均为虚构演示账号，交易为校园面交演示，不产生真实资金往来。</p>
+    </div>
+    <div class="footer-tips">
+      <span>诚信交易</span><span>校园面交</span><span>循环利用 · 绿色低碳</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

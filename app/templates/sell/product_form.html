@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑商品' if product else '发布商品' }} · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap page-head">
+  <div>
+    <h1>{{ '编辑商品：' ~ product.title if product else '发布商品' }}</h1>
+    <p class="page-sub">{% if product and product.status == '已驳回' %}该商品曾被驳回（{{ product.reject_reason }}），修改后将重新提交审核{% else %}发布后需管理员审核通过才会展示给买家{% endif %}</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('sell.dashboard') }}">← 返回工作台</a>
+</section>
+
+<section class="wrap panel">
+  <form method="post" class="admin-form" action="{{ url_for('sell.product_edit', pid=product.id) if product else url_for('sell.product_new') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <label class="field field-wide">
+        <span>商品标题</span>
+        <input type="text" name="title" value="{{ values.title or '' }}" maxlength="80" placeholder="例如：数据结构（C语言版） 严蔚敏 第3版" required>
+      </label>
+      <label class="field">
+        <span>分类</span>
+        <select name="category_id" required>
+          {% for c in categories %}
+          <option value="{{ c.id }}" {{ 'selected' if values.category_id == c.id }}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>成色</span>
+        <select name="quality">
+          {% for q in qualities %}
+          <option value="{{ q }}" {{ 'selected' if values.quality == q }}>{{ q }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>二手售价（元）</span>
+        <input type="number" name="price" value="{{ values.price or '' }}" min="0.5" max="9999" step="0.5" required>
+      </label>
+      <label class="field">
+        <span>原价（元，选填参考）</span>
+        <input type="number" name="original_price" value="{{ values.original_price or '' }}" min="0.5" max="9999" step="0.5" required>
+      </label>
+      <label class="field field-wide">
+        <span>副标题 / 一句话卖点</span>
+        <input type="text" name="subtitle" value="{{ values.subtitle or '' }}" maxlength="120" placeholder="例如：九成新 · 无划线 · 附赠课程PPT">
+      </label>
+      <label class="field field-wide">
+        <span>商品描述</span>
+        <textarea name="description" rows="5" maxlength="2000" placeholder="描述使用情况、笔记程度、取书地点与时间">{{ values.description or '' }}</textarea>
+      </label>
+      <label class="field">
+        <span>商品图片（static/img 下的 SVG 文件名）</span>
+        <input type="text" name="image" value="{{ values.image or 'default.svg' }}" maxlength="80" required>
+      </label>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ '保存修改' if product else '提交审核' }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('sell.dashboard') }}">取消</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

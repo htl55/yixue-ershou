@@ -1,0 +1,74 @@
+{% extends "admin/layout.html" %}
+{% from "_macros.html" import product_status_pill %}
+{% block title %}商品审核 · 易学二手管理后台{% endblock %}
+{% block admin_title %}商品审核{% endblock %}
+{% block admin_content %}
+<section class="panel">
+  <div class="tabs">
+    <a class="tab {{ 'on' if state == 'pending' else '' }}" href="{{ url_for('admin.audit', state='pending') }}">待审核 <small>{{ pending_count }}</small></a>
+    <a class="tab {{ 'on' if state == 'rejected' else '' }}" href="{{ url_for('admin.audit', state='rejected') }}">已驳回</a>
+    <a class="tab {{ 'on' if state == 'all' else '' }}" href="{{ url_for('admin.audit', state='all') }}">全部商品</a>
+  </div>
+
+  {% if products %}
+  <div class="audit-list">
+    {% for p in products %}
+    <article class="audit-card">
+      <div class="audit-media">
+        <img src="{{ url_for('static', filename='img/' ~ p.image) }}" alt="{{ p.title }}">
+      </div>
+      <div class="audit-info">
+        <div class="audit-title-row">
+          <strong>{{ p.title }}</strong>
+          {{ product_status_pill(p.status) }}
+        </div>
+        <p class="audit-sub">{{ p.subtitle or '（无副标题）' }}</p>
+        <div class="audit-meta">
+          <span>卖家 {{ p.seller.nickname }}（信用 {{ p.seller.credit_score }}）</span>
+          <span>{{ p.category.name }} · {{ p.quality }}</span>
+          <span>售价 ¥{{ p.price|money }} / 原价 ¥{{ p.original_price|money }}</span>
+          <span>{{ p.created_at|dt }}</span>
+        </div>
+        {% if p.description %}<p class="audit-desc">{{ p.description[:160] }}{% if p.description|length > 160 %}…{% endif %}</p>{% endif %}
+        {% if p.status == '已驳回' and p.reject_reason %}<p class="reject-reason">驳回原因：{{ p.reject_reason }}</p>{% endif %}
+        {% if p.status == '待审核' %}
+        <div class="audit-actions">
+          <form method="post" action="{{ url_for('admin.approve', pid=p.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="btn btn-primary btn-sm" type="submit">✓ 审核通过并上架</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.reject', pid=p.id) }}" class="inline-form reject-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <input type="text" name="reason" placeholder="驳回原因（2~120 字）" maxlength="120" required>
+            <button class="btn btn-ghost btn-sm" type="submit">驳回</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  {% if pagination.pages > 1 %}
+  <nav class="pagination" aria-label="分页">
+    {% if pagination.has_prev %}<a class="page-btn" href="{{ url_for('admin.audit', state=state, page=pagination.prev_num) }}">← 上一页</a>{% endif %}
+    {% for num in pagination.iter_pages() %}
+      {% if num %}
+        {% if num == pagination.page %}<span class="page-btn current">{{ num }}</span>{% else %}<a class="page-btn" href="{{ url_for('admin.audit', state=state, page=num) }}">{{ num }}</a>{% endif %}
+      {% else %}<span class="page-ellipsis">…</span>{% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}<a class="page-btn" href="{{ url_for('admin.audit', state=state, page=pagination.next_num) }}">下一页 →</a>{% endif %}
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-card">
+    <div class="empty-emoji">✅</div>
+    <h3>{% if state == 'pending' %}没有待审核的商品{% elif state == 'rejected' %}没有已驳回的商品{% else %}暂无商品{% endif %}</h3>
+    <p>卖家提交的商品会出现在“待审核”列表，审核通过后自动上架。</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

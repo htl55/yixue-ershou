@@ -1,0 +1,69 @@
+{% macro product_status_pill(status) -%}
+{%- set cls = {'待审核': 'auditing', '在售': 'onsale', '已下架': 'offline', '已售出': 'sold', '已驳回': 'rejected'} -%}
+<span class="status-pill status-{{ cls.get(status, 'auditing') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro order_status_pill(status) -%}
+{%- set cls = {'待发货': 'pending', '已交付': 'delivering', '已完成': 'done', '已取消': 'cancelled'} -%}
+<span class="status-pill status-{{ cls.get(status, 'pending') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro want_status_pill(status) -%}
+{%- set cls = {'征集中': 'pending', '已成交': 'done', '已关闭': 'cancelled'} -%}
+<span class="status-pill status-{{ cls.get(status, 'pending') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro credit_badge(score, name, cls) -%}
+<span class="credit-badge credit-{{ cls }}" title="信用评分">{{ score }} · {{ name }}</span>
+{%- endmacro %}
+
+{% macro product_card(p) %}
+<article class="p-card">
+  <a class="p-thumb" href="{{ url_for('shop.product_detail', pid=p.id) }}">
+    <img src="{{ url_for('static', filename='img/' ~ p.image) }}" alt="{{ p.title }}" loading="lazy">
+    <span class="p-quality">{{ p.quality }}</span>
+    {% if p.price < p.original_price %}<span class="p-off">省 {{ ((1 - p.price / p.original_price) * 100) | round(0, 'floor') | int }}%</span>{% endif %}
+  </a>
+  <div class="p-body">
+    <div class="p-top">
+      <span class="p-cat">{{ p.category.name }}</span>
+    </div>
+    <h3 class="p-name"><a href="{{ url_for('shop.product_detail', pid=p.id) }}">{{ p.title }}</a></h3>
+    <p class="p-sub">{{ p.subtitle }}</p>
+    <div class="p-bottom">
+      <span class="p-price"><small>¥</small>{{ p.price|money }}</span>
+      <span class="p-sales">{{ p.views }} 次浏览</span>
+    </div>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro want_card(w, replies=0, show_close=False) %}
+<article class="want-card" id="want-{{ w.id }}">
+  <header class="want-head">
+    <div class="want-title-row">
+      <span class="want-tag">求购</span>
+      <h3>{{ w.title }}</h3>
+    </div>
+    {{ want_status_pill(w.status) }}
+  </header>
+  <p class="want-desc">{{ w.description or '（未填写详细描述）' }}</p>
+  <div class="want-meta">
+    <span class="want-budget">预算 ¥{{ w.budget|money }}</span>
+    <span>{{ w.category.name }}</span>
+    <span>{{ w.user.nickname }} · {{ w.created_at|dt('%m-%d %H:%M') }}</span>
+    <span class="want-replies">{{ replies }} 条应求留言</span>
+  </div>
+  <div class="want-actions">
+    {% if current_user.is_authenticated and current_user.id != w.user_id and w.status != '已关闭' %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('wants.wall') }}#want-{{ w.id }}#reply">留言应求</a>
+    {% endif %}
+    {% if show_close and w.status == '征集中' %}
+    <form method="post" action="{{ url_for('wants.close', wid=w.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="linklike danger" type="submit">关闭求购</button>
+    </form>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}

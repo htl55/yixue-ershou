@@ -1,0 +1,112 @@
+{% extends "admin/layout.html" %}
+{% from "_macros.html" import order_status_pill, product_status_pill %}
+{% block title %}数据看板 · 易学二手管理后台{% endblock %}
+{% block admin_title %}数据看板{% endblock %}
+{% block admin_content %}
+<div class="metric-grid">
+  <div class="metric-card">
+    <span class="metric-label">成交金额（已完成）</span>
+    <div class="metric-value">¥{{ revenue|money }}</div>
+    <span class="metric-note">已完成订单成交价合计</span>
+  </div>
+  <div class="metric-card">
+    <span class="metric-label">订单总数</span>
+    <div class="metric-value">{{ order_count }}</div>
+    <span class="metric-note">待发货 {{ order_counts['待发货'] }} · 已交付 {{ order_counts['已交付'] }} · 已完成 {{ order_counts['已完成'] }} · 已取消 {{ order_counts['已取消'] }}</span>
+  </div>
+  <div class="metric-card">
+    <span class="metric-label">商品状态</span>
+    <div class="metric-value">{{ product_counts['在售'] }} <small>/ {{ product_counts['待审核'] }} 待审</small></div>
+    <span class="metric-note">已售出 {{ product_counts['已售出'] }} · 已下架 {{ product_counts['已下架'] }} · 已驳回 {{ product_counts['已驳回'] }}</span>
+  </div>
+  <div class="metric-card">
+    <span class="metric-label">注册用户</span>
+    <div class="metric-value">{{ user_counts['buyer'] + user_counts['seller'] + user_counts['admin'] }}</div>
+    <span class="metric-note">买家 {{ user_counts['buyer'] }} · 卖家 {{ user_counts['seller'] }} · 管理员 {{ user_counts['admin'] }}</span>
+  </div>
+</div>
+
+{% if pending %}
+<section class="panel panel-warn">
+  <div class="panel-head">
+    <h2>⏳ 待审核商品（{{ pending|length }}）</h2>
+    <a class="link-more" href="{{ url_for('admin.audit') }}">去审核 →</a>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>ID</th><th>商品</th><th>卖家</th><th>分类</th><th>售价</th><th>成色</th><th>提交时间</th></tr></thead>
+    <tbody>
+      {% for p in pending %}
+      <tr>
+        <td>{{ p.id }}</td>
+        <td>{{ p.title }}</td>
+        <td>{{ p.seller.nickname }}</td>
+        <td>{{ p.category.name }}</td>
+        <td>¥{{ p.price|money }}</td>
+        <td>{{ p.quality }}</td>
+        <td>{{ p.created_at|dt }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<div class="dash-grid">
+  <section class="panel">
+    <h2>分类成交额（已完成订单）</h2>
+    {% if cat_sales %}
+    <div class="bar-list">
+      {% for name, amount in cat_sales %}
+      <div class="bar-row">
+        <span class="bar-label">{{ name }}</span>
+        <div class="bar-track"><i style="width: {{ (amount / max_cat * 100)|round(1) }}%"></i></div>
+        <em class="bar-value">¥{{ amount|money }}</em>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-tip">暂无已完成订单数据。</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>角色与商品概览</h2>
+    <div class="status-grid status-grid-4">
+      <div class="status-box status-onsale"><strong>{{ product_counts['在售'] }}</strong><span>在售商品</span></div>
+      <div class="status-box status-auditing"><strong>{{ product_counts['待审核'] }}</strong><span>待审核</span></div>
+      <div class="status-box status-sold"><strong>{{ product_counts['已售出'] }}</strong><span>已售出</span></div>
+      <div class="status-box status-rejected"><strong>{{ product_counts['已驳回'] }}</strong><span>已驳回</span></div>
+    </div>
+    <div class="status-grid status-grid-4">
+      <div class="status-box status-good"><strong>{{ user_counts['buyer'] }}</strong><span>买家</span></div>
+      <div class="status-box status-preparing"><strong>{{ user_counts['seller'] }}</strong><span>卖家</span></div>
+      <div class="status-box status-cancelled"><strong>{{ user_counts['admin'] }}</strong><span>管理员</span></div>
+      <div class="status-box status-done"><strong>{{ order_counts['已完成'] }}</strong><span>完成交易</span></div>
+    </div>
+    <a class="link-more" href="{{ url_for('admin.users') }}">查看用户与信用 →</a>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>最新订单</h2>
+    <a class="link-more" href="{{ url_for('admin.orders') }}">查看全部订单 →</a>
+  </div>
+  <table class="data-table">
+    <thead><tr><th>订单号</th><th>商品</th><th>买家 → 卖家</th><th>成交价</th><th>状态</th><th>下单时间</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for o in recent_orders %}
+      <tr>
+        <td class="mono">{{ o.order_no }}</td>
+        <td>{{ o.product.title }}</td>
+        <td>{{ o.buyer.nickname }} → {{ o.seller.nickname }}</td>
+        <td><strong>¥{{ o.price|money }}</strong></td>
+        <td>{{ order_status_pill(o.status) }}</td>
+        <td>{{ o.created_at|dt }}</td>
+        <td><a class="table-link" href="{{ url_for('trade.detail', oid=o.id) }}">详情</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

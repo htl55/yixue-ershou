@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}注册 · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap auth-page">
+  <div class="auth-card">
+    <div class="auth-art auth-art-register">
+      <span class="eyebrow-light">易学二手 · 校园教材图书交易</span>
+      <h1>加入易学二手</h1>
+      <p>选择你的身份：买家淘闲置好书，卖家发布二手教材；注册即获得 100 分初始信用，交易完成后逐步成长。</p>
+      <ul class="auth-points">
+        <li>🔐 密码使用 PBKDF2 加盐哈希存储</li>
+        <li>🛡️ 卖家商品需管理员审核后上架</li>
+        <li>⭐ 完成交易双方信用分各 +2</li>
+      </ul>
+    </div>
+    <div class="auth-form-side">
+      <h2>注册新账号</h2>
+      <p class="auth-sub">已有账号？<a href="{{ url_for('auth.login') }}">直接登录</a></p>
+      <form method="post" action="{{ url_for('auth.register') }}" class="auth-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">
+          <span>用户名</span>
+          <input type="text" name="username" placeholder="3~20 位中文、字母、数字或下划线" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span>昵称（选填）</span>
+          <input type="text" name="nickname" placeholder="展示在商品、留言与订单中" maxlength="20">
+        </label>
+        <fieldset class="role-picker">
+          <legend>选择身份</legend>
+          <label class="role-option"><input type="radio" name="role" value="buyer" checked><div><strong>我是买家</strong><span>浏览购买、发布求购、留言咨询</span></div></label>
+          <label class="role-option"><input type="radio" name="role" value="seller"><div><strong>我是卖家</strong><span>发布闲置、确认面交、回复留言</span></div></label>
+        </fieldset>
+        <label class="field">
+          <span>密码</span>
+          <input type="password" name="password" placeholder="6~32 位，需同时包含字母和数字" autocomplete="new-password" required>
+        </label>
+        <label class="field">
+          <span>确认密码</span>
+          <input type="password" name="confirm" placeholder="请再次输入密码" autocomplete="new-password" required>
+        </label>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">注 册</button>
+      </form>
+      <p class="auth-foot">请勿使用真实姓名、手机号等个人信息作为用户名，演示环境数据均为虚构；管理员账号由系统预置。</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

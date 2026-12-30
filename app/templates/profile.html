@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import credit_badge %}
+{% block title %}个人中心 · 易学二手{% endblock %}
+{% block content %}
+<section class="wrap page-head">
+  <div>
+    <h1>个人中心</h1>
+    <p class="page-sub">{{ current_user.username }} · 注册于 {{ current_user.created_at|dt('%Y-%m-%d') }}</p>
+  </div>
+</section>
+
+<section class="wrap profile-grid">
+  <aside class="panel profile-card">
+    <div class="profile-avatar">{{ current_user.nickname[:1] }}</div>
+    <h2>{{ current_user.nickname }}</h2>
+    <span class="pill pill-role-{{ current_user.role }}">{{ current_user.role_name }}账号</span>
+    <div class="credit-big">
+      <strong>{{ current_user.credit_score }}</strong>
+      {{ credit_badge(current_user.credit_score, level_name, level_cls) }}
+    </div>
+    <dl class="profile-stats">
+      <div><dt>完成交易</dt><dd>{{ current_user.deals }} 笔</dd></div>
+      <div><dt>买家订单</dt><dd>{{ bought }} 笔</dd></div>
+      <div><dt>卖出订单</dt><dd>{{ sold }} 笔</dd></div>
+      {% if current_user.is_seller %}<div><dt>发布商品</dt><dd>{{ my_products }} 件</dd></div>{% endif %}
+      {% if current_user.is_buyer %}<div><dt>发布求购</dt><dd>{{ my_wants }} 条</dd></div>{% endif %}
+    </dl>
+    <div class="profile-links">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('trade.list_orders') }}">我的订单</a>
+      {% if current_user.is_seller %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('sell.dashboard') }}">卖家工作台</a>
+      {% endif %}
+      {% if current_user.is_buyer %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('wants.new') }}">发布求购</a>
+      {% endif %}
+    </div>
+    <p class="summary-note">每完成一笔交易，信用分 +2；信用等级：110+ 信誉极佳 / 100+ 信用良好 / 80+ 信用一般 / 80 以下需改进。</p>
+  </aside>
+
+  <section class="panel">
+    <h2>信用变更记录（最近 10 条）</h2>
+    {% if logs %}
+    <table class="data-table">
+      <thead><tr><th>时间</th><th>分值变化</th><th>原因</th><th>关联订单</th><th>变更后积分</th></tr></thead>
+      <tbody>
+        {% set total = namespace(v=current_user.credit_score) %}
+        {% set running = namespace(v=current_user.credit_score) %}
+        {% for log in logs %}
+        {% set running.v = running.v - log.delta %}
+        <tr>
+          <td>{{ log.created_at|dt('%m-%d %H:%M') }}</td>
+          <td><strong class="{{ 'delta-up' if log.delta > 0 else 'delta-down' }}">{{ '+' if log.delta > 0 else '' }}{{ log.delta }}</strong></td>
+          <td>{{ log.reason }}</td>
+          <td>{% if log.order_id %}<a class="table-link" href="{{ url_for('trade.detail', oid=log.order_id) }}">#{{ log.order_id }}</a>{% else %}—{% endif %}</td>
+          <td>{{ running.v + log.delta }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-tip">暂无信用变更记录。完成第一笔交易后，这里会记录你的信用成长。</p>
+    {% endif %}
+    <p class="summary-note">提示：表中“变更后积分”按记录倒推展示，最新一条的积分即当前信用分 {{ current_user.credit_score }}。</p>
+  </section>
+</section>
+{% endblock %}
